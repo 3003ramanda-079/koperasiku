@@ -102,9 +102,17 @@ class AngsuranController extends Controller
             }
 
             // Konversi ke satuan sen
-            $tagihan = (int) round((float) $data->total_tagihan * 100);
-            $sudahDibayar = (int) round((float) $data->total_dibayar * 100);
-            $pembayaran = (int) round((float) $validated['jumlah_bayar'] * 100);
+            $tagihan = (int) round(
+                (float) $data->total_tagihan * 100
+            );
+
+            $sudahDibayar = (int) round(
+                (float) $data->total_dibayar * 100
+            );
+
+            $pembayaran = (int) round(
+                (float) $validated['jumlah_bayar'] * 100
+            );
 
             $sisa = $tagihan - $sudahDibayar;
 
@@ -114,12 +122,45 @@ class AngsuranController extends Controller
                 ]);
             }
 
+            // Hitung tagihan bunga
+            $bungaTagihan = (int) round(
+                (float) $data->bunga * 100
+            );
+
+            // Hitung bunga yang sudah dibayar sebelumnya
+            $bungaSudahDibayar = (int) round(
+                (float) $data->pembayarans()
+                    ->sum('bunga_dibayar') * 100
+            );
+
+            // Hitung sisa bunga
+            $sisaBunga = max(
+                0,
+                $bungaTagihan - $bungaSudahDibayar
+            );
+
+            // Pembayaran dialokasikan ke bunga terlebih dahulu
+            $pembayaranBunga = min(
+                $pembayaran,
+                $sisaBunga
+            );
+
+            // Sisanya dialokasikan ke pokok
+            $pembayaranPokok = $pembayaran - $pembayaranBunga;
+
             // Simpan transaksi pembayaran
             PembayaranAngsuran::create([
                 'angsuran_id' => $data->id,
-                'kode_pembayaran' => 'BYR-' . strtoupper((string) Str::uuid()),
+                'kode_pembayaran' => 'BYR-' . strtoupper(
+                    (string) Str::uuid()
+                ),
                 'tanggal_bayar' => $validated['tanggal_bayar'],
                 'jumlah_bayar' => $pembayaran / 100,
+
+                // Rincian pembayaran
+                'pokok_dibayar' => $pembayaranPokok / 100,
+                'bunga_dibayar' => $pembayaranBunga / 100,
+
                 'dibayar_oleh' => auth()->id(),
                 'keterangan' => $validated['keterangan'] ?? null,
             ]);
@@ -134,8 +175,12 @@ class AngsuranController extends Controller
                 'paid_at' => $lunas ? now() : null,
             ]);
 
-            // Jika semua angsuran sudah lunas, pinjaman ikut lunas
-            $masihAdaSisa = Angsuran::where('pinjaman_id', $pinjaman->id)
+            // Jika semua angsuran sudah lunas,
+            // pinjaman ikut lunas
+            $masihAdaSisa = Angsuran::where(
+                'pinjaman_id',
+                $pinjaman->id
+            )
                 ->where('status', '!=', 'lunas')
                 ->exists();
 
@@ -149,6 +194,9 @@ class AngsuranController extends Controller
 
         return redirect()
             ->route('angsuran.show', $angsuran->id)
-            ->with('success', 'Pembayaran angsuran berhasil disimpan.');
+            ->with(
+                'success',
+                'Pembayaran angsuran berhasil disimpan.'
+            );
     }
 }

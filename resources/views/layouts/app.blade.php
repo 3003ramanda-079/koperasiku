@@ -134,6 +134,17 @@
                         </a>
                     </li>
 
+                    <!-- Keuangan: Laporan Pinjaman -->
+                    <li class="nav-header">KEUANGAN</li>
+
+                    <li class="nav-item">
+                        <a href="{{ route('laporan.pinjaman') }}"
+                           class="nav-link {{ request()->routeIs('laporan.*') ? 'active' : '' }}">
+                            <i class="nav-icon fas fa-chart-bar"></i>
+                            <p>Laporan Pinjaman</p>
+                        </a>
+                    </li>
+
                     <!-- Manajemen User: Admin -->
                     @if(auth()->user()?->role === 'admin')
                         <li class="nav-item">
