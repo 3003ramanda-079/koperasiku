@@ -9,40 +9,59 @@
     <div class="d-flex justify-content-between align-items-center mb-3">
         <div>
             <h3>Laporan Pinjaman</h3>
-            <p class="text-muted">
+            <p class="text-muted mb-0">
                 Rekap pencairan dan pembayaran pinjaman koperasi.
             </p>
         </div>
 
-        <a href="{{ route('laporan.pinjaman.pdf', request()->query()) }}"
-           class="btn btn-danger"
-           target="_blank">
-            <i class="fas fa-file-pdf"></i> Cetak PDF
-        </a>
+        <div class="d-flex flex-wrap">
+            <a href="{{ route('laporan.pinjaman.pdf', request()->query()) }}"
+               class="btn btn-danger mr-2 mb-1"
+               target="_blank">
+                <i class="fas fa-file-pdf"></i> Cetak PDF
+            </a>
+
+            <a href="{{ route('laporan.pinjaman.excel', request()->query()) }}"
+               class="btn btn-success mb-1">
+                <i class="fas fa-file-excel"></i> Export Excel
+            </a>
+        </div>
     </div>
+
+    @if($errors->any())
+        <div class="alert alert-danger">
+            <ul class="mb-0">
+                @foreach($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
 
     {{-- Filter --}}
     <div class="card card-outline card-primary">
         <div class="card-body">
-            <form method="GET" class="row">
+            <form method="GET" action="{{ route('laporan.pinjaman') }}" class="row">
                 <div class="col-md-4">
-                    <label>Tanggal Mulai Pencairan</label>
+                    <label for="tanggal_mulai">Tanggal Mulai Pencairan</label>
                     <input type="date"
+                           id="tanggal_mulai"
                            name="tanggal_mulai"
-                           class="form-control"
+                           class="form-control @error('tanggal_mulai') is-invalid @enderror"
                            value="{{ request('tanggal_mulai') }}">
                 </div>
 
                 <div class="col-md-4">
-                    <label>Tanggal Akhir Pencairan</label>
+                    <label for="tanggal_akhir">Tanggal Akhir Pencairan</label>
                     <input type="date"
+                           id="tanggal_akhir"
                            name="tanggal_akhir"
-                           class="form-control"
+                           class="form-control @error('tanggal_akhir') is-invalid @enderror"
                            value="{{ request('tanggal_akhir') }}">
                 </div>
 
-                <div class="col-md-4 d-flex align-items-end">
-                    <button class="btn btn-primary mr-2">
+                <div class="col-md-4 d-flex align-items-end mt-3 mt-md-0">
+                    <button type="submit" class="btn btn-primary mr-2">
                         <i class="fas fa-search"></i> Tampilkan
                     </button>
 
@@ -61,7 +80,7 @@
             <div class="small-box bg-primary">
                 <div class="inner">
                     <h4>
-                        Rp {{ number_format($rekap['total_pinjaman'], 0, ',', '.') }}
+                        Rp {{ number_format($rekap['total_pinjaman'] ?? 0, 0, ',', '.') }}
                     </h4>
                     <p>Total Pencairan</p>
                 </div>
@@ -75,7 +94,7 @@
             <div class="small-box bg-success">
                 <div class="inner">
                     <h4>
-                        Rp {{ number_format($rekap['total_dibayar'], 0, ',', '.') }}
+                        Rp {{ number_format($rekap['total_dibayar'] ?? 0, 0, ',', '.') }}
                     </h4>
                     <p>Total Pembayaran Diterima</p>
                 </div>
@@ -89,7 +108,7 @@
             <div class="small-box bg-danger">
                 <div class="inner">
                     <h4>
-                        Rp {{ number_format($rekap['sisa_piutang'], 0, ',', '.') }}
+                        Rp {{ number_format($rekap['sisa_piutang'] ?? 0, 0, ',', '.') }}
                     </h4>
                     <p>Sisa Piutang</p>
                 </div>
@@ -107,18 +126,18 @@
         </div>
 
         <div class="card-body">
-            <table class="table table-bordered">
+            <table class="table table-bordered mb-0">
                 <tr>
-                    <th>Total Pokok Pinjaman</th>
+                    <th style="width: 35%;">Total Pokok Pinjaman</th>
                     <td>
-                        Rp {{ number_format($rekap['total_pokok'], 2, ',', '.') }}
+                        Rp {{ number_format($rekap['total_pokok'] ?? 0, 2, ',', '.') }}
                     </td>
                 </tr>
 
                 <tr>
                     <th>Total Bunga Terjadwal</th>
                     <td>
-                        Rp {{ number_format($rekap['total_bunga'], 2, ',', '.') }}
+                        Rp {{ number_format($rekap['total_bunga'] ?? 0, 2, ',', '.') }}
                     </td>
                 </tr>
 
@@ -126,7 +145,7 @@
                     <th>Total Tagihan Terjadwal</th>
                     <td>
                         Rp {{ number_format(
-                            $rekap['total_pokok'] + $rekap['total_bunga'],
+                            ($rekap['total_pokok'] ?? 0) + ($rekap['total_bunga'] ?? 0),
                             2,
                             ',',
                             '.'
@@ -163,18 +182,18 @@
                     <tbody>
                         @forelse($pinjamans as $index => $pinjaman)
                             @php
-                                $tagihan = $pinjaman->angsurans->sum('total_tagihan');
-                                $dibayar = $pinjaman->angsurans->sum('total_dibayar');
+                                $tagihan = (float) $pinjaman->angsurans->sum('total_tagihan');
+                                $dibayar = (float) $pinjaman->angsurans->sum('total_dibayar');
                             @endphp
 
                             <tr>
                                 <td>{{ $pinjamans->firstItem() + $index }}</td>
-                                <td>{{ $pinjaman->anggota->nama }}</td>
+                                <td>{{ $pinjaman->anggota->nama ?? '-' }}</td>
                                 <td>
-                                    {{ $pinjaman->disbursed_at?->format('d-m-Y') }}
+                                    {{ $pinjaman->disbursed_at?->format('d-m-Y') ?? '-' }}
                                 </td>
                                 <td>
-                                    Rp {{ number_format($pinjaman->jumlah_disetujui, 0, ',', '.') }}
+                                    Rp {{ number_format($pinjaman->jumlah_disetujui ?? 0, 0, ',', '.') }}
                                 </td>
                                 <td>
                                     Rp {{ number_format($tagihan, 0, ',', '.') }}
@@ -226,7 +245,7 @@
 
         <div class="card-body">
             <div class="table-responsive">
-                <table class="table table-bordered">
+                <table class="table table-bordered mb-0">
                     <thead>
                         <tr>
                             <th>No</th>
@@ -241,22 +260,26 @@
 
                     <tbody>
                         @forelse($tunggakan as $index => $item)
+                            @php
+                                $sisaTunggakan = $item->sisa_tagihan
+                                    ?? ((float) $item->total_tagihan - (float) $item->total_dibayar);
+                            @endphp
                             <tr>
                                 <td>{{ $index + 1 }}</td>
-                                <td>{{ $item->pinjaman->anggota->nama }}</td>
-                                <td>{{ $item->angsuran_ke }}</td>
+                                <td>{{ $item->pinjaman->anggota->nama ?? '-' }}</td>
+                                <td>{{ $item->angsuran_ke ?? '-' }}</td>
                                 <td>
-                                    {{ $item->jatuh_tempo->format('d-m-Y') }}
+                                    {{ $item->jatuh_tempo ? \Illuminate\Support\Carbon::parse($item->jatuh_tempo)->format('d-m-Y') : '-' }}
                                 </td>
                                 <td>
-                                    Rp {{ number_format($item->total_tagihan, 0, ',', '.') }}
+                                    Rp {{ number_format($item->total_tagihan ?? 0, 0, ',', '.') }}
                                 </td>
                                 <td>
-                                    Rp {{ number_format($item->total_dibayar, 0, ',', '.') }}
+                                    Rp {{ number_format($item->total_dibayar ?? 0, 0, ',', '.') }}
                                 </td>
                                 <td class="text-danger">
                                     <strong>
-                                        Rp {{ number_format($item->sisa_tagihan, 0, ',', '.') }}
+                                        Rp {{ number_format($sisaTunggakan, 0, ',', '.') }}
                                     </strong>
                                 </td>
                             </tr>

@@ -35,4 +35,10 @@ return [
         ],
     ],
 
+    'whatsapp' => [
+        'url' => env('WA_API_URL', 'https://api.fonnte.com/send'),
+        'token' => env('WA_API_TOKEN'),
+        'webhook_token' => env('WA_WEBHOOK_TOKEN'),
+    ],
+
 ];

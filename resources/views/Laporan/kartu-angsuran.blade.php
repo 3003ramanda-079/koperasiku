@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html>
+<html lang="id">
 <head>
     <meta charset="utf-8">
     <title>Kartu Angsuran Pinjaman</title>
@@ -15,7 +15,8 @@
         }
         .subtitle {
             text-align: center;
-            margin-bottom: 20px;
+            margin-bottom: 18px;
+            color: #555;
         }
         table {
             width: 100%;
@@ -42,6 +43,9 @@
         .summary {
             margin-top: 15px;
         }
+        .summary td {
+            font-weight: bold;
+        }
     </style>
 </head>
 <body>
@@ -53,22 +57,28 @@
 
     <table class="no-border">
         <tr>
-            <td width="25%">Nama Anggota</td>
-            <td width="35%">: {{ $pinjaman->anggota->nama ?? '-' }}</td>
-            <td width="20%">Nomor Pinjaman</td>
+            <td width="22%">Nama Anggota</td>
+            <td width="33%">: {{ $pinjaman->anggota->nama ?? '-' }}</td>
+            <td width="22%">Nomor Pinjaman</td>
             <td>: {{ $pinjaman->id }}</td>
         </tr>
         <tr>
-            <td>Jumlah Pinjaman</td>
-            <td>: Rp {{ number_format($pinjaman->jumlah_disetujui, 2, ',', '.') }}</td>
+            <td>No. Anggota</td>
+            <td>: {{ $pinjaman->anggota->no_anggota ?? '-' }}</td>
             <td>Bunga</td>
-            <td>: {{ $pinjaman->bunga_persen }}% per tahun</td>
+            <td>: {{ $pinjaman->bunga_persen ?? 0 }}% per tahun</td>
         </tr>
         <tr>
+            <td>Jumlah Pinjaman</td>
+            <td>: Rp {{ number_format((float) ($pinjaman->jumlah_disetujui ?? 0), 2, ',', '.') }}</td>
             <td>Tenor</td>
-            <td>: {{ $pinjaman->tenor_bulan }} Bulan</td>
+            <td>: {{ $pinjaman->tenor_bulan ?? 0 }} Bulan</td>
+        </tr>
+        <tr>
             <td>Tanggal Pencairan</td>
             <td>: {{ $pinjaman->disbursed_at?->format('d-m-Y') ?? '-' }}</td>
+            <td>Status Pinjaman</td>
+            <td>: {{ strtoupper($pinjaman->status ?? '-') }}</td>
         </tr>
     </table>
 
@@ -89,19 +99,20 @@
         </thead>
         <tbody>
             @forelse($pinjaman->angsurans as $angsuran)
+                @php
+                    $sisa = (float) $angsuran->total_tagihan - (float) $angsuran->total_dibayar;
+                @endphp
                 <tr>
                     <td class="center">{{ $angsuran->angsuran_ke }}</td>
                     <td class="center">
                         {{ $angsuran->jatuh_tempo ? \Carbon\Carbon::parse($angsuran->jatuh_tempo)->format('d-m-Y') : '-' }}
                     </td>
-                    <td class="text-right">{{ number_format($angsuran->pokok, 2, ',', '.') }}</td>
-                    <td class="text-right">{{ number_format($angsuran->bunga, 2, ',', '.') }}</td>
-                    <td class="text-right">{{ number_format($angsuran->total_tagihan, 2, ',', '.') }}</td>
-                    <td class="text-right">{{ number_format($angsuran->total_dibayar, 2, ',', '.') }}</td>
-                    <td class="text-right">
-                        {{ number_format((float) $angsuran->total_tagihan - (float) $angsuran->total_dibayar, 2, ',', '.') }}
-                    </td>
-                    <td class="center">{{ strtoupper($angsuran->status) }}</td>
+                    <td class="text-right">{{ number_format((float) $angsuran->pokok, 2, ',', '.') }}</td>
+                    <td class="text-right">{{ number_format((float) $angsuran->bunga, 2, ',', '.') }}</td>
+                    <td class="text-right">{{ number_format((float) $angsuran->total_tagihan, 2, ',', '.') }}</td>
+                    <td class="text-right">{{ number_format((float) $angsuran->total_dibayar, 2, ',', '.') }}</td>
+                    <td class="text-right">{{ number_format($sisa, 2, ',', '.') }}</td>
+                    <td class="center">{{ strtoupper($angsuran->status ?? '-') }}</td>
                 </tr>
             @empty
                 <tr>
@@ -111,33 +122,40 @@
         </tbody>
     </table>
 
+    @php
+        $totalTagihan = (float) $pinjaman->angsurans->sum('total_tagihan');
+        $totalDibayar = (float) $pinjaman->angsurans->sum('total_dibayar');
+        $sisaPinjaman = $totalTagihan - $totalDibayar;
+    @endphp
+
     <table class="summary">
-        <tr>
-            <th>Total Tagihan</th>
-            <th>Total Dibayar</th>
-            <th>Sisa Pinjaman</th>
-        </tr>
-        <tr>
-            <td class="text-right">
-                Rp {{ number_format($pinjaman->angsurans->sum('total_tagihan'), 2, ',', '.') }}
-            </td>
-            <td class="text-right">
-                Rp {{ number_format($pinjaman->angsurans->sum('total_dibayar'), 2, ',', '.') }}
-            </td>
-            <td class="text-right">
-                Rp {{ number_format(
-                    $pinjaman->angsurans->sum('total_tagihan') -
-                    $pinjaman->angsurans->sum('total_dibayar'),
-                    2, ',', '.'
-                ) }}
-            </td>
-        </tr>
+        <thead>
+            <tr>
+                <th>Total Tagihan</th>
+                <th>Total Dibayar</th>
+                <th>Sisa Pinjaman</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td class="text-right">
+                    Rp {{ number_format($totalTagihan, 2, ',', '.') }}
+                </td>
+                <td class="text-right">
+                    Rp {{ number_format($totalDibayar, 2, ',', '.') }}
+                </td>
+                <td class="text-right">
+                    Rp {{ number_format($sisaPinjaman, 2, ',', '.') }}
+                </td>
+            </tr>
+        </tbody>
     </table>
 
-    <table class="no-border" style="margin-top: 40px;">
+    <table class="no-border" style="margin-top: 35px;">
         <tr>
-            <td width="65%"></td>
+            <td width="62%"></td>
             <td class="center">
+                Dicetak: {{ now()->format('d-m-Y') }}<br>
                 Petugas Koperasi
                 <br><br><br><br>
                 (................................)
